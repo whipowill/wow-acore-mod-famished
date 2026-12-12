@@ -1,0 +1,121 @@
+[worldserver]
+
+###################################################################################################
+# FAMISHED
+#
+#    Hungry: go too long without eating and you get the stock Resurrection Sickness debuff (spell 15007) and a blurred view until you eat.
+#    There are no degrees of hunger and no thirst. The player's character does a hunger emote (text emote, everybody nearby sees it) when it starts and then every HungryEmoteMinutes.
+#    `.famished` shows the status; with Famished.AllowOptOut = 1 `.famished off|on` switches it off / on for yourself
+#    (saved per character in the characters DB until they use .famished on).
+#
+#    Everybody counts as unfed from login (the clock starts at login). Well Fed counts as fed
+#    (food only): Hungry cannot happen while you have the buff. Timers live in memory and start over on relog or server restart.
+###################################################################################################
+
+#
+#    Famished.Enable
+#        Default:     1 - (On)
+#                     0 - (Off)
+#
+
+Famished.Enable = 1
+
+#
+#    Famished.DefaultOn
+#        Description: Who has Famished? (needs Famished.Enable = 1)
+#        Default:     0 - (Players turn it on themselves in chat with .famished on; saved per character, table famished_optin)
+#                     1 - (On for everyone; they can use .famished off if Famished.AllowOptOut = 1)
+#
+
+Famished.DefaultOn = 0
+
+#
+#    Famished.AllowOptOut
+#        Description: With Famished.DefaultOn = 1: can players switch it off for themselves with .famished off? (saved per character, table famished_optout, until they use .famished on)
+#        Default:     1 - (Yes)
+#                     0 - (No: it is forced on for everyone)
+#
+
+Famished.AllowOptOut = 1
+
+#
+#    Famished.LoginGraceMinutes
+#        Description: Grace period: minutes after login (or after switching Famished with .famished on / off)
+#                     before Hungry first starts. A meal then keeps you fed for as long as its quality earns (see below).
+#        Default:     5
+#
+
+Famished.LoginGraceMinutes = 5
+
+#
+#    Famished.HungryMinutes
+#        Description: Minutes a Well Fed buff holds Hungry off after it ends.
+#        Default:     5
+#
+
+Famished.HungryMinutes = 5
+
+#
+#    Famished.SatiationMinMinutes / Famished.SatiationMaxMinutes
+#        Description: How long a meal keeps you satisfied, by quality. The quality is how much the
+#                     food restores (its tier): the weakest food (Tough Jerky, 17) gives the minimum,
+#                     the strongest (Northern Stew, 3750) the maximum, in between on a log scale.
+#                     A weaker meal never shortens what a better
+#                     one gave you, and the maximum is also the most you can store.
+#                     Examples with 10 / 120: Conjured Bread 35, Stormwind Brie 55, Cured Ham Steak 63,
+#                     Conjured Croissant 98, Northern Stew 120 minutes.
+#        Default:     10 and 120
+#
+
+Famished.SatiationMinMinutes = 10
+Famished.SatiationMaxMinutes = 120
+
+#
+#    Famished.MealCompletePct
+#        Description: A meal only counts (and only then clears Hungry) once it has been eaten
+#                     to the end. Standing up halfway gives nothing. This is how much of the meal's
+#                     duration has to run (1 - 100): 100 = all of it, 50 = half.
+#        Default:     50
+#
+
+Famished.MealCompletePct = 50
+
+#
+#    Famished.HungryBlurPct
+#        Description: Drunk-style vision (the client's blurred, swaying view) while Hungry, 0 - 49.
+#                     Capped at 49 on purpose: 50 and up is the "drunk" state, and 49 is the strongest that stays "tipsy"
+#                     (the core sobers you step by step and crossing a state would bring the "You feel ..." messages back). 0 = no blur.
+#                     A player who is really drunk keeps their own value.
+#        Default:     49
+#
+
+Famished.HungryBlurPct = 49
+
+#
+#    Famished.HungryEmoteMinutes
+#        Description: Minutes between hunger emotes (the character's stomach growls and so on) while Hungry.
+#                     The first one comes when Hungry starts. 0 = only that first one.
+#        Default:     1
+#
+
+Famished.HungryEmoteMinutes = 1
+
+#
+#    Famished.HungryBlurRampMinutes
+#        Description: Resurrection Sickness starts the moment you are Hungry, but the blur builds up slowly:
+#                     it grows from nothing to HungryBlurPct over this many minutes. 0 = full blur at once.
+#        Default:     10
+#
+
+Famished.HungryBlurRampMinutes = 10
+
+#
+#    Famished.MealOverrides
+#        Description: Set by hand how long a food keeps you fed, in minutes, instead of the quality formula above.
+#                     For foods the formula treats unfairly (it only looks at how much the food restores per tick).
+#                     Format "itemEntry:minutes,itemEntry:minutes". Example: Graccu's Mince Meat Fruitcake (21215) restores
+#                     little per tick, so the formula gives it the 10 minute minimum.
+#        Default:     21215:60
+#
+
+Famished.MealOverrides = 21215:60
