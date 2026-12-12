@@ -1,0 +1,10 @@
+## Interface: 30300
+## Title: Will Scarlet's Famished Tooltip
+## Notes: Adds a line to food tooltips: how long eating it keeps hunger away (server module Famished). No options, no commands.
+## Author: Will Scarlet
+## Version: 1.0
+## LoadOnDemand: 0
+## DefaultState: enabled
+
+Data.lua
+WillScarlet_FamishedTooltip.lua

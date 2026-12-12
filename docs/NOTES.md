@@ -10,3 +10,4 @@ How Famished works, for anyone changing it.
 - Blur is capped at 49: 50 and up is the "drunk" state, and crossing it would bring back the "You feel ..." messages.
 - `famished_01_addauras.sql` / `famished_02_remove_unused_auras.sql`: two old hidden auras were added, then removed. Both files stay so existing databases end up clean.
 - The defaults in `Famished.conf.dist` and the fallback values in `ModFamished.cpp` must match. Change both together.
+- `addons/WillScarlet_FamishedTooltip/` is the optional client addon: it adds a line to food tooltips saying how long the food keeps you fed. This folder is the master copy of the addon. `Data.lua` holds the meal lengths worked out from the formula with the default `SatiationMinMinutes` / `SatiationMaxMinutes` (10 and 120), so it needs regenerating if you change those or the formula. Copy the folder into `Interface/AddOns/` on the client.

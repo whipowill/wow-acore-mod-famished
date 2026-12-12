@@ -8,6 +8,10 @@ This is an immersion mod. It tries to draw you further into the world with reali
 
 Put the folder in `modules/`, re-run CMake and rebuild. The SQL in `data/sql/` is applied by the DB updater. Settings are in `conf/Famished.conf.dist`; copy it to `Famished.conf` and edit.
 
+### Optional Client Addon
+
+The module works without any client addon. Players who want to see how long a food will keep them fed can copy `addons/WillScarlet_FamishedTooltip` into their client's `Interface/AddOns/` folder. It adds that line to food tooltips.
+
 ## Use
 
 - `.famished` shows your status.
