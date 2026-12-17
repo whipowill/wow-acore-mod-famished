@@ -86,10 +86,10 @@ Famished.MealCompletePct = 50
 #                     Capped at 49 on purpose: 50 and up is the "drunk" state, and 49 is the strongest that stays "tipsy"
 #                     (the core sobers you step by step and crossing a state would bring the "You feel ..." messages back). 0 = no blur.
 #                     A player who is really drunk keeps their own value.
-#        Default:     49
+#        Default:     0 - (Off)
 #
 
-Famished.HungryBlurPct = 49
+Famished.HungryBlurPct = 0
 
 #
 #    Famished.HungryEmoteMinutes

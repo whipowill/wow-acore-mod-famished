@@ -38,7 +38,7 @@ static int32_t Famished_MealCompletePct = 50;  // how much of the meal's duratio
 static std::map<uint32, uint32> Famished_MealOverrides; // item entry -> minutes fed, set by hand in Famished.MealOverrides (beats the tier formula)
 static int32_t Famished_HungryEmoteMinutes = 1; // minutes between hunger emotes while Hungry, 0 = only once when it starts
 static int32_t Famished_HungryBlurRampMinutes = 10; // minutes for the blur to build up from nothing to full once Hungry, 0 = at once
-static int32_t Famished_HungryBlur = 49;      // drunk-vision strength (0..49) while Hungry, 0 = none. Never 50+: that is the "drunk" state, 49 stays "tipsy"
+static int32_t Famished_HungryBlur = 0;       // drunk-vision strength (0..49) while Hungry, 0 = none (default: off). Never 50+: that is the "drunk" state, 49 stays "tipsy"
 static int32_t Famished_SatiationMax = 120;    // ... of the strongest tier (also the most you can store)
 
 // Emotes while Hungry (one is picked at random; a text emote everybody nearby sees, shown after the player's name with a space, so no line may start with 's). Gallows humour on purpose.
@@ -140,7 +140,7 @@ public:
         }
         Famished_HungryEmoteMinutes = std::max<int32_t>(0, sConfigMgr->GetOption<int>("Famished.HungryEmoteMinutes", 1));
         Famished_HungryBlurRampMinutes = std::max<int32_t>(0, sConfigMgr->GetOption<int>("Famished.HungryBlurRampMinutes", 10));
-        Famished_HungryBlur = std::clamp<int32_t>(sConfigMgr->GetOption<int>("Famished.HungryBlurPct", 49), 0, 49);
+        Famished_HungryBlur = std::clamp<int32_t>(sConfigMgr->GetOption<int>("Famished.HungryBlurPct", 0), 0, 49);
         Famished_SatiationMax = std::max<int32_t>(Famished_SatiationMin, sConfigMgr->GetOption<int>("Famished.SatiationMaxMinutes", 120));
     }
 };
