@@ -71,6 +71,18 @@ Famished.SatiationMinMinutes = 10
 Famished.SatiationMaxMinutes = 120
 
 #
+#    Famished.StackMeals
+#        Description: Meals add up. Eating with 15 minutes left of being fed and a meal worth 30 minutes
+#                     gives 45 minutes, not a clock reset to 30. The most you can store is
+#                     Famished.SatiationMaxMinutes. (A single meal set longer than that with
+#                     Famished.MealOverrides still gives its own length.)
+#        Default:     1 - (Stack)
+#                     0 - (A meal sets the clock to its own length, unless you already have more)
+#
+
+Famished.StackMeals = 1
+
+#
 #    Famished.MealCompletePct
 #        Description: A meal only counts (and only then clears Hungry) once it has been eaten
 #                     to the end. Standing up halfway gives nothing. This is how much of the meal's
@@ -119,3 +131,24 @@ Famished.HungryBlurRampMinutes = 10
 #
 
 Famished.MealOverrides = 21215:60
+
+#
+#    Famished.ShowTimer
+#        Description: A buff with a countdown shows how long you are still fed. It is the stock "Stuffed With Turkey" (spell 61813): a turkey icon and no effect.
+#                     It goes away when you become Hungry. While you are Well Fed it counts to the end of that buff plus Famished.HungryMinutes.
+#        Default:     1 - (Show)
+#                     0 - (Hide)
+#
+
+Famished.ShowTimer = 1
+
+#
+#    Famished.RestingMultiplier
+#        Description: A meal eaten while resting keeps you fed this many times as long, and the most you can store
+#                     (Famished.SatiationMaxMinutes) grows by the same. Resting is the game's own state, in inns and cities
+#                     (the "zzz" on your portrait).
+#        Default:     2
+#                     1 - (Resting makes no difference)
+#
+
+Famished.RestingMultiplier = 2

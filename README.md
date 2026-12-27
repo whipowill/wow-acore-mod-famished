@@ -2,7 +2,7 @@
 
 An AzerothCore module that adds hunger penalties to the game.
 
-This is an immersion mod. It tries to draw you further into the world with realistic consequences, so that cooking and food matter beyond the buffs they give. Go too long without eating and you become Hungry: you get the stock Resurrection Sickness debuff until you eat a meal (an optional blurred view is available, off by default). Better food keeps you fed longer.
+This is an immersion mod. It tries to draw you further into the world with realistic consequences, so that cooking and food matter beyond the buffs they give. Go too long without eating and you become Hungry: you get the stock Resurrection Sickness debuff until you eat a meal (an optional blurred view is available, off by default). Better food keeps you fed longer, and a meal eaten while resting (in an inn or a city) lasts twice as long.
 
 ## Install
 
@@ -14,6 +14,7 @@ The module works without any client addon. Players who want to see how long a fo
 
 ## Use
 
+- A turkey buff counts down how long you are still fed (`Famished.ShowTimer = 0` hides it).
 - `.famished` shows your status.
 - `.famished on` / `.famished off` switches it for yourself (saved per character).
 

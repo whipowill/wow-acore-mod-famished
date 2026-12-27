@@ -28,6 +28,10 @@
 
 static constexpr uint32 SPELL_RES_SICKNESS = 15007;
 
+// The buff that shows how long you are still fed: a stock spell every client knows, so it needs no addon or patch. "Stuffed With Turkey", turkey icon, "Your belly is
+// full from all the turkey you ate." It does nothing by itself and nothing else in the game data uses it. We set its duration to the time left.
+static constexpr uint32 SPELL_FED_TIMER = 61813;
+
 static int32_t Famished_Enable = 1;
 static int32_t Famished_DefaultOn = 0;        // 0: a player must turn it on with .famished on (saved per character), 1: on for everyone until they use .famished off
 static int32_t Famished_AllowOptOut = 1;      // 1: players can switch it off for themselves, 0: they cannot
@@ -39,7 +43,11 @@ static std::map<uint32, uint32> Famished_MealOverrides; // item entry -> minutes
 static int32_t Famished_HungryEmoteMinutes = 1; // minutes between hunger emotes while Hungry, 0 = only once when it starts
 static int32_t Famished_HungryBlurRampMinutes = 10; // minutes for the blur to build up from nothing to full once Hungry, 0 = at once
 static int32_t Famished_HungryBlur = 0;       // drunk-vision strength (0..49) while Hungry, 0 = none (default: off). Never 50+: that is the "drunk" state, 49 stays "tipsy"
+static int32_t Famished_ShowTimer = 1;        // 1: a buff with a countdown shows how long you are still fed
+static int32_t Famished_StackMeals = 1;       // 1: a meal adds its time to what you have left (up to SatiationMax), 0: it sets the clock to its own length
 static int32_t Famished_SatiationMax = 120;    // ... of the strongest tier (also the most you can store)
+
+static float Famished_RestingMultiplier = 2.0f;     // a meal eaten while resting (inn or city) keeps you fed this many times as long (and the most you can store grows with it)
 
 // Emotes while Hungry (one is picked at random; a text emote everybody nearby sees, shown after the player's name with a space, so no line may start with 's). Gallows humour on purpose.
 // Sent when you become Hungry and then every Famished.HungryEmoteMinutes while you stay Hungry. Eating is silent.
@@ -94,6 +102,7 @@ public:
     bool optIn = false;    // used when Famished_DefaultOn = 0: switched on with .famished on
     uint32 hungry = 0;   // 0 = fine, 1 = Hungry
     uint8 blur = 0;      // the drunk value we put on the player (0 = none)
+    bool timerShown = false; // the countdown buff is on the player
     bool sick = false;   // we cast the Resurrection Sickness that is on the player (a real one from dying is never ours to remove)
     uint32 fedUntil = 0;      // game time (s) until which the player is not Hungry
     uint32 timer = 0;
@@ -142,6 +151,9 @@ public:
         Famished_HungryBlurRampMinutes = std::max<int32_t>(0, sConfigMgr->GetOption<int>("Famished.HungryBlurRampMinutes", 10));
         Famished_HungryBlur = std::clamp<int32_t>(sConfigMgr->GetOption<int>("Famished.HungryBlurPct", 0), 0, 49);
         Famished_SatiationMax = std::max<int32_t>(Famished_SatiationMin, sConfigMgr->GetOption<int>("Famished.SatiationMaxMinutes", 120));
+        Famished_ShowTimer = sConfigMgr->GetOption<int>("Famished.ShowTimer", 1);
+        Famished_StackMeals = sConfigMgr->GetOption<int>("Famished.StackMeals", 1);
+        Famished_RestingMultiplier = std::clamp(sConfigMgr->GetOption<float>("Famished.RestingMultiplier", 2.0f), 1.0f, 100.0f);
     }
 };
 
@@ -231,6 +243,7 @@ public:
         {
             if (info->hungry || info->sick)
                 Clear(player, info, true);
+            ShowTimer(player, info, 0);
             return;
         }
 
@@ -242,18 +255,30 @@ public:
 
         // Well Fed is a buff by nature, so it is the one thing still found on the player's auras
         bool wellFed = false;
+        uint32 wellFedLeft = 0;   // seconds
         for (auto const& pair : player->GetAppliedAuras())
         {
             SpellInfo const* si = pair.second->GetBase()->GetSpellInfo();
             if (si->SpellName[0] && !std::strcmp(si->SpellName[0], "Well Fed"))
             {
                 wellFed = true;
-                break;
+                wellFedLeft = std::max<uint32>(wellFedLeft, std::max<int32>(0, pair.second->GetBase()->GetDuration()) / IN_MILLISECONDS);
             }
         }
-        // a meal counts once enough of it has been eaten (see Meal); fed until is never shortened by a weaker meal and never beyond the strongest meal
-        if (uint32 const sat = TrackMeal(player, info->food))
-            info->fedUntil = std::max(info->fedUntil, now + sat);
+        // a meal counts once enough of it has been eaten (see Meal). STACKING (Famished.StackMeals = 1): the meal is ADDED to the time you have left (15 min left +
+        // a 30 min meal = 45 min), up to Famished.SatiationMaxMinutes in store (a single meal longer than that, by MealOverrides, still gives its own length).
+        // Without stacking (0) the clock is set to the meal's length. Either way a meal never shortens what you already have.
+        // While resting (the game's own state: inns and cities, the "zzz" on the portrait) both the meal and the store are multiplied by Famished.RestingMultiplier.
+        if (uint32 const meal = TrackMeal(player, info->food))
+        {
+            float const times = player->HasPlayerFlag(PLAYER_FLAGS_RESTING) ? Famished_RestingMultiplier : 1.0f;
+            uint32 const sat = uint32(meal * times);
+            uint32 const store = uint32(Famished_SatiationMax * 60 * times);
+            uint32 target = now + sat;
+            if (Famished_StackMeals && info->fedUntil > now)
+                target = std::min(info->fedUntil + sat, now + std::max(sat, store));
+            info->fedUntil = std::max(info->fedUntil, target);
+        }
 
         // Well Fed: Hungry cannot happen while the buff is on you (and holds off for HungryMinutes after it ends)
         if (wellFed)
@@ -267,6 +292,34 @@ public:
         info->hungry = hungry;
         ApplySickness(player, info, hungry != 0);
         UpdateBlur(player, info, hungry ? BlurNow(info, now) : 0);
+
+        // the countdown: while Well Fed is on you the clock starts only when it ends, so count to the end of both
+        uint32 const until = wellFed ? std::max(info->fedUntil, now + wellFedLeft + uint32(Famished_HungryMinutes) * 60) : info->fedUntil;
+        ShowTimer(player, info, Famished_ShowTimer && !hungry && until > now ? until - now : 0);
+    }
+
+    // Keeps the countdown buff in step with the clock. `seconds` = 0 takes it away. The client counts down by itself, so nothing is sent unless the time really changed.
+    // Clicked off, it comes back within a second.
+    static void ShowTimer(Player* player, FamishedInfo* info, uint32 seconds)
+    {
+        if (!seconds)
+        {
+            if (info->timerShown)
+                player->RemoveAurasDueToSpell(SPELL_FED_TIMER);
+            info->timerShown = false;
+            return;
+        }
+        int32 const ms = int32(std::min<uint32>(seconds, 7 * DAY)) * IN_MILLISECONDS;
+        Aura* aura = player->GetAura(SPELL_FED_TIMER);
+        if (aura && std::abs(aura->GetDuration() - ms) < 3 * IN_MILLISECONDS)
+            return;
+        if (!aura)
+            aura = player->AddAura(SPELL_FED_TIMER, player);
+        if (!aura)
+            return;
+        aura->SetMaxDuration(ms);
+        aura->SetDuration(ms);
+        info->timerShown = true;
     }
 
     // Follow a meal while the player eats it. Returns the satiation (seconds) once enough of it has been eaten, else 0.
@@ -337,6 +390,7 @@ public:
         // the Resurrection Sickness we cast would be saved with the character, but the hunger clock starts over at login and nothing would know it came from
         // hunger: take it back now, like the blur
         ApplySickness(player, info, false);
+        ShowTimer(player, info, 0);
     }
 
     // Seconds a meal of this tier keeps you satisfied: on a log scale between SatiationMin (weakest food in the game) and SatiationMax (strongest).
@@ -393,6 +447,21 @@ private:
             player->RemoveAura(SPELL_RES_SICKNESS);
             info->sick = false;
         }
+    }
+};
+
+// The countdown buff: the stock spell ends when you are hit or take damage, ours must not. And it is never saved: the clock starts over at login.
+class FamishedSpells : public GlobalScript
+{
+public:
+    FamishedSpells() : GlobalScript("FamishedSpells", { GLOBALHOOK_ON_LOAD_SPELL_CUSTOM_ATTR }) {}
+
+    void OnLoadSpellCustomAttr(SpellInfo* spell) override
+    {
+        if (spell->Id != SPELL_FED_TIMER)
+            return;
+        spell->AuraInterruptFlags = 0;
+        spell->AttributesCu |= SPELL_ATTR0_CU_AURA_CANNOT_BE_SAVED;
     }
 };
 
@@ -481,6 +550,8 @@ private:
         handler->SendSysMessage("|cffffd100Famished|r: you have to eat to survive.");
         handler->SendSysMessage("Go without food for too long and you become Hungry: you get Resurrection Sickness and a blurred view until you eat.");
         handler->PSendSysMessage("Eat at least half of a meal to clear it. Better food keeps you satisfied longer, from {} up to {} min. A Well Fed buff keeps Hunger away completely.", Famished_SatiationMin, Famished_SatiationMax);
+        if (Famished_RestingMultiplier > 1.0f)
+            handler->PSendSysMessage("A meal eaten while resting (in an inn or a city) keeps you satisfied {:g} times as long.", Famished_RestingMultiplier);
         handler->SendSysMessage(!Famished_DefaultOn || Famished_AllowOptOut
             ? "|cffffd100.famished|r shows this and your status, |cffffd100.famished on|r / |cffffd100.famished off|r switches it for you."
             : "|cffffd100.famished|r shows this and your status. It is on for everyone on this server.");
@@ -499,5 +570,6 @@ void AddFamishedScripts()
 {
     new FamishedConfig();
     new FamishedPlayer();
+    new FamishedSpells();
     new FamishedCommand();
 }
