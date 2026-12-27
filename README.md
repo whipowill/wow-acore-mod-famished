@@ -1,4 +1,4 @@
-# Famished
+# Famished for AzerothCore
 
 An AzerothCore module that adds hunger penalties to the game.
 
