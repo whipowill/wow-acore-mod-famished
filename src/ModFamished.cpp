@@ -129,6 +129,13 @@ class FamishedConfig : public WorldScript
 public:
     FamishedConfig() : WorldScript("FamishedConfig") {}
 
+    // choices of deleted characters: their numbers can be given to new ones after a restart
+    void OnStartup() override
+    {
+        for (char const* table : { "famished_optin", "famished_optout" })
+            CharacterDatabase.DirectExecute("DELETE FROM {} WHERE guid NOT IN (SELECT guid FROM characters)", table);
+    }
+
     void OnAfterConfigLoad(bool /*reload*/) override
     {
         Famished_Enable = sConfigMgr->GetOption<int>("Famished.Enable", 1);
